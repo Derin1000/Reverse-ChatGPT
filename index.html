@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reverse ChatGPT</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --side: #f4f4f2;
+    --side-hover: #e9e9e6;
+    --side-active: #deded9;
+    --text: #1f1f1d;
+    --muted: #6b6b66;
+    --border: #e2e2de;
+    --bubble: #ececE8;
+    --accent: #2f6fed;
+    --danger: #b3261e;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #212121;
+      --side: #171717;
+      --side-hover: #242424;
+      --side-active: #2f2f2f;
+      --text: #ececec;
+      --muted: #9b9b95;
+      --border: #333333;
+      --bubble: #303030;
+      --accent: #6c9bff;
+      --danger: #ff8a80;
+      color-scheme: dark;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    overflow: hidden;
+  }
+  button, textarea { font: inherit; color: inherit; }
+  button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- sidebar ---------- */
+  #side {
+    width: 280px;
+    flex: none;
+    background: var(--side);
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+    z-index: 20;
+  }
+  .brand { padding: 18px 18px 10px; font-weight: 650; font-size: 17px; letter-spacing: -0.01em; }
+  .brand small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); margin-top: 2px; letter-spacing: 0; }
+  #list { flex: 1; overflow-y: auto; padding: 8px 10px; }
+  .item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    margin-bottom: 2px;
+  }
+  .item:hover { background: var(--side-hover); }
+  .item.active { background: var(--side-active); }
+  .item .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+  .item .t.empty { color: var(--muted); font-style: italic; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex: none; }
+  .item.fresh { animation: appear 600ms ease-out; }
+  @keyframes appear { from { background: var(--side-active); transform: translateX(-8px); opacity: 0; } to { opacity: 1; transform: none; } }
+  .foot { padding: 12px 18px 16px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); }
+  .foot button { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
+
+  /* ---------- main ---------- */
+  #main { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100%; }
+  header {
+    display: flex; align-items: center; gap: 10px;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+    border-bottom: 1px solid var(--border);
+    min-height: 54px;
+  }
+  header h1 { font-size: 15px; font-weight: 600; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #menu { display: none; background: none; border: 0; padding: 6px; border-radius: 8px; cursor: pointer; }
+  #menu:hover { background: var(--side-hover); }
+
+  #scroll { flex: 1; overflow-y: auto; }
+  #msgs { max-width: 760px; margin: 0 auto; padding: 24px 18px 8px; }
+  .row { display: flex; margin: 0 0 22px; gap: 12px; }
+  .row.me { justify-content: flex-end; }
+  .avatar {
+    user-select: none;
+    width: 30px; height: 30px; flex: none; border-radius: 50%;
+    background: var(--text); color: var(--bg);
+    display: grid; place-items: center; font-size: 13px; font-weight: 700;
+    margin-top: 2px;
+  }
+  .llm .body { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
+  .me .body { background: var(--bubble); border-radius: 18px; padding: 10px 16px; max-width: 80%; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  .typing { display: inline-flex; gap: 4px; padding: 8px 0; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite ease-in-out; }
+  .typing i:nth-child(2) { animation-delay: .15s; }
+  .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+
+  .err { color: var(--danger); font-size: 14px; margin: 0 0 18px 42px; }
+  .err button { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; }
+
+  /* ---------- composer ---------- */
+  #composer { padding: 8px 18px calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .box {
+    max-width: 760px; margin: 0 auto;
+    display: flex; align-items: flex-end; gap: 8px;
+    background: var(--bubble);
+    border-radius: 24px;
+    padding: 8px 8px 8px 18px;
+  }
+  textarea {
+    flex: 1; resize: none; border: 0; background: transparent; outline: none;
+    max-height: 200px; padding: 8px 0; line-height: 1.5;
+  }
+  textarea::placeholder { color: var(--muted); }
+  #send {
+    width: 38px; height: 38px; flex: none; border-radius: 50%; border: 0; cursor: pointer;
+    background: var(--text); color: var(--bg); display: grid; place-items: center;
+  }
+  #send:disabled { opacity: .3; cursor: default; }
+  .hint { max-width: 760px; margin: 8px auto 0; text-align: center; font-size: 12.5px; color: var(--muted); }
+
+  /* ---------- small screens ---------- */
+  @media (max-width: 760px) {
+    #side { position: fixed; inset: 0 auto 0 0; transform: translateX(-100%); transition: transform .2s ease; box-shadow: 0 0 40px rgba(0,0,0,.25); }
+    body.open #side { transform: none; }
+    #menu { display: block; }
+    .me .body { max-width: 90%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .item.fresh, .typing i { animation: none; }
+    #side { transition: none; }
+  }
+</style>
+</head>
+<body>
+<aside id="side" aria-label="Conversations">
+  <div class="brand">Reverse ChatGPT<small>You are the AI. Answer the person.</small></div>
+  <div id="list" role="list"></div>
+  <div class="foot">Saved in this browser. <button id="clear" type="button">Clear all</button></div>
+</aside>
+
+<div id="main">
+  <header>
+    <button id="menu" type="button" aria-label="Show conversations">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <h1 id="title">Conversation</h1>
+  </header>
+  <div id="scroll"><div id="msgs" aria-live="polite"></div></div>
+  <div id="composer">
+    <div class="box">
+      <textarea id="input" rows="1" placeholder="Reply as the AI" aria-label="Your reply"></textarea>
+      <button id="send" type="button" aria-label="Send reply" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+    </div>
+    <div class="hint">Enter to send, Shift+Enter for a new line.</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // A new conversation appears in the sidebar once a conversation has this many of your replies.
+  // Each conversation triggers it once, so replying more in an old conversation adds nothing new.
+  var SPAWN_AFTER = 5;
+  var KEY = "reverse-chat-v1";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var listEl = $("list"), msgsEl = $("msgs"), scrollEl = $("scroll"), titleEl = $("title");
+  var inputEl = $("input"), sendEl = $("send");
+
+  var state = load() || { convs: [], active: null };
+  var fresh = {};   // ids that should play the "appear" animation once
+
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.convs)) {
+        s.convs.forEach(function (c) { c.busy = false; });   // a reload cancels any request in flight
+        return s;
+      }
+    } catch (e) {}
+    return null;
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function byId(id) { return state.convs.filter(function (c) { return c.id === id; })[0]; }
+  function active() { return byId(state.active); }
+  function titleOf(c) {
+    var m = c.messages[0];
+    if (!m) return "";
+    var t = m.content.replace(/\s+/g, " ").trim();
+    return t.length > 42 ? t.slice(0, 42) + "…" : t;
+  }
+
+  // ---------- server ----------
+  function fetchReply(conv) {
+    var payload = conv.messages.map(function (m) { return { role: m.role, content: m.content }; });
+    return fetch("/api/next", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: payload })
+    }).then(function (r) {
+      if (!r.ok) {
+        return r.text().then(function (t) {
+          var detail = t;
+          try { detail = JSON.parse(t).error || t; } catch (e) {}
+          var err = new Error("HTTP " + r.status);
+          err.status = r.status;
+          err.detail = String(detail).slice(0, 200);
+          throw err;
+        });
+      }
+      return r.json();
+    }).then(function (d) { return d.reply; });
+  }
+
+  function respond(conv) {
+    conv.busy = true; conv.error = null;
+    save(); render();
+    return fetchReply(conv).then(function (reply) {
+      conv.messages.push({ role: "human", content: reply });
+      if (state.active !== conv.id) conv.unread = true;
+    }).catch(function (e) {
+      if (e && e.status === 429) conv.error = "The server is busy. Try again in a moment.";
+      else if (e && e.status) conv.error = "Server error " + e.status + ": " + e.detail;
+      else conv.error = "Could not reach the server. Is it still running, and is this page open at http://127.0.0.1:8000 (not as a file)?";
+    }).then(function () {
+      conv.busy = false;
+      save(); render();
+      if (!conv.error && conv.userCount >= SPAWN_AFTER && !conv.spawned) {
+        conv.spawned = true; save();
+        return createConversation(false);
+      }
+    });
+  }
+
+  function createConversation(makeActive) {
+    var conv = { id: uid(), messages: [], userCount: 0, spawned: false, unread: false, busy: false, error: null };
+    state.convs.unshift(conv);
+    fresh[conv.id] = true;
+    if (makeActive || !state.active) state.active = conv.id;
+    save(); render();
+    return respond(conv);
+  }
+
+  // ---------- rendering ----------
+  function render() {
+    renderList();
+    renderMessages();
+    var c = active();
+    sendEl.disabled = !c || c.busy || !inputEl.value.trim();
+    inputEl.placeholder = c && c.busy ? "Waiting for the next message" : "Reply as the AI";
+  }
+
+  function renderList() {
+    listEl.textContent = "";
+    state.convs.forEach(function (c) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "item" + (c.id === state.active ? " active" : "") + (fresh[c.id] ? " fresh" : "");
+      b.setAttribute("role", "listitem");
+      var t = document.createElement("span");
+      var title = titleOf(c);
+      t.className = "t" + (title ? "" : " empty");
+      t.textContent = title || "New conversation";
+      b.appendChild(t);
+      if (c.unread && c.id !== state.active) {
+        var d = document.createElement("span");
+        d.className = "dot"; d.setAttribute("aria-label", "New message");
+        b.appendChild(d);
+      }
+      b.addEventListener("click", function () { openConv(c.id); });
+      listEl.appendChild(b);
+    });
+    if (Object.keys(fresh).length) setTimeout(function () { fresh = {}; }, 700);
+  }
+
+  function renderMessages() {
+    var c = active();
+    msgsEl.textContent = "";
+    titleEl.textContent = c ? (titleOf(c) || "New conversation") : "Conversation";
+    if (!c) return;
+    c.messages.forEach(function (m) {
+      var row = document.createElement("div");
+      var body = document.createElement("div");
+      body.className = "body";
+      body.textContent = m.content;
+      if (m.role === "human") {              // the model, speaking as the person
+        row.className = "row llm";
+        var av = document.createElement("div");
+        av.className = "avatar"; av.textContent = "H"; av.setAttribute("aria-hidden", "true");
+        row.appendChild(av);
+      } else {                                // you, answering as the AI
+        row.className = "row me";
+      }
+      row.appendChild(body);
+      msgsEl.appendChild(row);
+    });
+    if (c.busy) {
+      var r = document.createElement("div");
+      r.className = "row llm";
+      r.innerHTML = '<div class="avatar" aria-hidden="true">H</div><div class="body"><span class="typing" aria-label="Typing"><i></i><i></i><i></i></span></div>';
+      msgsEl.appendChild(r);
+    }
+    if (c.error) {
+      var e = document.createElement("div");
+      e.className = "err";
+      e.appendChild(document.createTextNode(c.error + " "));
+      var retry = document.createElement("button");
+      retry.type = "button"; retry.textContent = "Retry";
+      retry.addEventListener("click", function () { respond(c); });
+      e.appendChild(retry);
+      msgsEl.appendChild(e);
+    }
+    scrollEl.scrollTop = scrollEl.scrollHeight;
+  }
+
+  // ---------- actions ----------
+  function openConv(id) {
+    state.active = id;
+    var c = byId(id);
+    if (c) c.unread = false;
+    document.body.classList.remove("open");
+    save(); render();
+    inputEl.focus();
+  }
+
+  function send() {
+    var c = active();
+    var text = inputEl.value.trim();
+    if (!c || c.busy || !text) return;
+    c.messages.push({ role: "ai", content: text.slice(0, 4000) });
+    c.userCount += 1;
+    inputEl.value = ""; autosize();
+    respond(c);
+  }
+
+  function autosize() {
+    inputEl.style.height = "auto";
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 200) + "px";
+  }
+
+  inputEl.addEventListener("input", function () { autosize(); var c = active(); sendEl.disabled = !c || c.busy || !inputEl.value.trim(); });
+  inputEl.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+  });
+  sendEl.addEventListener("click", send);
+  $("menu").addEventListener("click", function () { document.body.classList.toggle("open"); });
+  $("main").addEventListener("click", function (e) {
+    if (!e.target.closest("#menu")) document.body.classList.remove("open");
+  });
+  $("clear").addEventListener("click", function () {
+    if (!confirm("Delete all conversations in this browser?")) return;
+    state = { convs: [], active: null };
+    save(); render();
+    createConversation(true);
+  });
+
+  // ---------- start ----------
+  if (!state.convs.length) {
+    createConversation(true);
+  } else {
+    if (!byId(state.active)) state.active = state.convs[0].id;
+    render();
+    // finish anything a reload interrupted
+    state.convs.forEach(function (c) {
+      var last = c.messages[c.messages.length - 1];
+      if (!last || last.role === "ai") respond(c);
+    });
+  }
+})();
+</script>
+</body>
+</html>
