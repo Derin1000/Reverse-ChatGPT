@@ -1,5 +1,6 @@
 # Installation (for Windows)
 <sub> I do not have any experience with macOS so I'm not sure how these instructions would change </sub>
+
 <sub> yes I'm aware this is a lot of work I really tried to avoid this </sub>
 1. Make a new folder on your computer named ReverseChatGPT
 2. Download [this folder](https://drive.google.com/drive/folders/1a4aq0w3Z25z6zCQW2biimOrmgf101MNH?usp=sharing) (right click user-sim-lora-v6 at the top and click Download), put it in your ReverseChatGPT directory, and extract it
