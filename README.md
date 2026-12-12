@@ -6,15 +6,15 @@
 3. Download index.html, requirements.txt, and server.py from this repository and place them in your ReverseChatGPT directory
 4. Open Windows PowerShell and cd to your ReverseChatGPT directory
   1. If your ReverseChatGPT is in your Downloads folder, enter the following commands:
-  -`cd Downloads`
-  -`cd ReverseChatGPT`
+  * `cd Downloads`
+  * `cd ReverseChatGPT`
 5. Enter the following commands (you will have to edit the fifth command to your own ReverseChatGPT file path):
--`dir user-sim-lora-v6`
--`pip install -r requirements.txt`
--`python -c "import torch; print(torch.cuda.is_available())"`
--`$env:BASE="Qwen/Qwen2.5-7B"`
--`$env:ADAPTER="C:\YOUR FILE PATH\user-sim-lora-v6"`
--`python -m uvicorn server:app --host 127.0.0.1 --port 8000`
+* `dir user-sim-lora-v6`
+* `pip install -r requirements.txt`
+* `python -c "import torch; print(torch.cuda.is_available())"`
+* `$env:BASE="Qwen/Qwen2.5-7B"`
+* `$env:ADAPTER="C:\YOUR FILE PATH\user-sim-lora-v6"`
+* `python -m uvicorn server:app --host 127.0.0.1 --port 8000`
 7. Hold Ctrl and click where it printed out `http://127.0.0.1:8000`
 8. A new tab should appear in your browser where you can interact with the Reverse ChatGPT web app
 9. When finished, close the tab and type Ctrl + C in PowerShell
