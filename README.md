@@ -6,9 +6,9 @@
 2. Download [this folder](https://drive.google.com/drive/folders/1a4aq0w3Z25z6zCQW2biimOrmgf101MNH?usp=sharing) (right click user-sim-lora-v6 at the top and click Download), put it in your ReverseChatGPT directory, and extract it
 3. Download index.html, requirements.txt, and server.py from this repository and place them in your ReverseChatGPT directory
 4. Open Windows PowerShell and cd to your ReverseChatGPT directory
-  a. If your ReverseChatGPT is in your Downloads folder, enter the following commands:
-    * `cd Downloads`
-    * `cd ReverseChatGPT`
+   1. If your ReverseChatGPT is in your Downloads folder, enter the following commands:
+      * `cd Downloads`
+      * `cd ReverseChatGPT`
 5. Enter the following commands (you will have to edit the fifth command to your own ReverseChatGPT file path):
 * `dir user-sim-lora-v6`
 * `pip install -r requirements.txt`
