@@ -19,8 +19,8 @@
    * `$env:BASE="Qwen/Qwen2.5-7B"`
    * `$env:ADAPTER="C:\YOUR FILE PATH\user-sim-lora-v6"`
    * `py -m uvicorn server:app --host 127.0.0.1 --port 8000`
-7. Hold Ctrl and click where it printed `http://127.0.0.1:8000`
-   * If this gives an error, try installing a different version of PyTorch
+      * If this gives an error, try installing a different version of PyTorch
+7. Open [http://127.0.0.1:8000] on your web browser
 9. A new tab should appear in your browser where you can interact with the Reverse ChatGPT web app
 10. When finished, close the tab and type Ctrl + C in PowerShell
 
